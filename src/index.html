@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'"
+    />
+    <title>Lopes · Criação de pedidos</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="i-download" viewBox="0 0 24 24">
+        <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
+      </symbol>
+      <symbol id="i-upload" viewBox="0 0 24 24">
+        <path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4" />
+      </symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24">
+        <path d="M4 12h16m-6-6 6 6-6 6" />
+      </symbol>
+      <symbol id="i-file" viewBox="0 0 24 24">
+        <path d="M14 3H5v18h14V8Zm0 0v5h5M8 12h8m-8 4h8" />
+      </symbol>
+      <symbol id="i-check" viewBox="0 0 24 24">
+        <path d="m5 12 4 4L19 6" />
+      </symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7v5l3 2" />
+      </symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24">
+        <path d="m12 3 10 18H2Zm0 6v5m0 3v1" />
+      </symbol>
+      <symbol id="i-search" viewBox="0 0 24 24">
+        <circle cx="10" cy="10" r="6" />
+        <path d="m15 15 6 6" />
+      </symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24">
+        <path
+          d="M20 7v5h-5M4 17v-5h5M5 8a8 8 0 0 1 13-3l2 3M4 16l2 3a8 8 0 0 0 13-3"
+        />
+      </symbol>
+    </svg>
+    <header class="app-header">
+      <div class="identity">
+        <div class="logo-space">
+          <img
+            src="../assets/logo-lopes.png"
+            alt="Lopes"
+            width="128"
+            height="32"
+          />
+        </div>
+        <span class="brand-divider"></span>
+        <div>
+          <strong>Criação de pedidos</strong><span>SAP BUSINESS ONE</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button
+          id="connection"
+          class="connection"
+          title="Testar conexão com o SAP"
+        >
+          <span class="connection-dot"></span
+          ><span id="connection-label">Verificar conexão</span
+          ><svg><use href="#i-refresh" /></svg></button
+        ><button id="template" class="button secondary">
+          <svg><use href="#i-download" /></svg>Planilha padrão
+        </button>
+      </div>
+    </header>
+    <main>
+      <div class="page-intro">
+        <div>
+          <div class="eyebrow"><span></span>FATURAMENTO</div>
+          <h1>Criação de Pedidos</h1>
+          <p>Importe sua planilha e acompanhe cada pedido de venda no SAP.</p>
+        </div>
+        <span class="workspace-label">PEDIDOS DE VENDA <span>01</span></span>
+      </div>
+      <section class="workspace" aria-label="Lote de criação de pedidos">
+        <div class="batch-header">
+          <div class="section-heading">
+            <span class="step-number">01</span>
+            <div>
+              <h2>Importar e criar pedidos</h2>
+              <p>Uma planilha. Todos os seus pedidos.</p>
+            </div>
+          </div>
+          <div class="batch-actions">
+            <button id="import" class="button secondary">
+              <svg><use href="#i-upload" /></svg>Anexar planilha</button
+            ><button id="process" class="button primary" disabled>
+              Enviar ao SAP<svg><use href="#i-arrow" /></svg>
+            </button>
+          </div>
+        </div>
+        <div class="batch-file">
+          <div>
+            <svg><use href="#i-file" /></svg>
+            <span id="file-name">Nenhuma planilha anexada</span
+            ><span id="file-meta">.xlsx · até 20 MB</span>
+          </div>
+          <span id="batch-state" class="soft-label">Aguardando importação</span>
+        </div>
+        <div class="metrics" id="metrics"></div>
+        <div class="progress-area">
+          <div class="progress-caption">
+            <span id="progress-label">Progresso da criação de pedidos</span
+            ><strong id="progress-number">0 de 0 documentos</strong>
+          </div>
+          <div
+            id="progress"
+            class="progress-track"
+            role="progressbar"
+            aria-label="Progresso do lote"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="0"
+          >
+            <span id="progress-success"></span><span id="progress-error"></span>
+          </div>
+          <div class="progress-key">
+            <span><i class="key-success"></i>Pedidos criados</span
+            ><span><i class="key-error"></i>Com erro / conferir</span
+            ><span><i class="key-pending"></i>Sem envio</span>
+          </div>
+        </div>
+      </section>
+      <div id="notice" class="notice" role="status" hidden></div>
+      <section class="documents" aria-label="Documentos da planilha">
+        <div class="table-heading">
+          <div class="table-title">
+            <h2>Documentos do lote</h2>
+            <span id="row-count">0</span>
+          </div>
+          <button id="report" class="text-button" disabled>
+            <svg><use href="#i-download" /></svg>Exportar resultado
+          </button>
+        </div>
+        <div class="table-tools">
+          <div class="tabs" role="group" aria-label="Filtrar documentos">
+            <button data-filter="all" class="active">
+              Todos <span id="count-all">0</span></button
+            ><button data-filter="pending">
+              Sem envio <span id="count-pending">0</span></button
+            ><button data-filter="success">
+              Criadas <span id="count-success">0</span></button
+            ><button data-filter="issues">
+              Com pendência <span id="count-issues">0</span>
+            </button>
+          </div>
+          <label class="search"
+            ><svg><use href="#i-search" /></svg>
+            <input
+              id="search"
+              type="search"
+              placeholder="Buscar cliente ou PV"
+              aria-label="Buscar cliente ou documento"
+          /></label>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr id="table-head"></tr>
+            </thead>
+            <tbody id="table-body"></tbody>
+          </table>
+        </div>
+        <div id="empty" class="empty-state">
+          <div class="sheet-art">
+            <svg><use href="#i-file" /></svg>
+            <span
+              ><svg><use href="#i-upload" /></svg>
+            </span>
+          </div>
+          <h3>O próximo passo começa na sua planilha.</h3>
+          <p>
+            Anexe o arquivo com os pedidos para visualizar os documentos<br />e
+            iniciar a criação de pedidos com o SAP Business One.
+          </p>
+          <button id="empty-import" class="text-button">
+            Selecionar planilha<svg><use href="#i-arrow" /></svg></button
+          ><span class="empty-hint"
+            >Precisa de um ponto de partida? Baixe a planilha padrão no
+            topo.</span
+          >
+        </div>
+        <div id="no-results" class="no-results" hidden>
+          Nenhum documento encontrado para este filtro.
+        </div>
+        <div class="table-pagination" id="pagination" hidden>
+          <span id="page-label"></span>
+          <div>
+            <button id="previous" class="button small secondary">
+              Anterior</button
+            ><button id="next" class="button small secondary">Próxima</button>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

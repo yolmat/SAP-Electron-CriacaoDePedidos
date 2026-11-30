@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.env
+*.log
+artifacts/
+
+# Configuração protegida e materiais temporários
+.env.*
+!.env.example
+.secure-build/
+electron/secure-runtime.cjs
+*.key
+*.pfx
+*.p12
+*.pem
