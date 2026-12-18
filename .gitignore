@@ -4,6 +4,9 @@ dist/
 *.log
 artifacts/
 
+# Arquivos temporários do Word
+~$*.docx
+
 # Configuração protegida e materiais temporários
 .env.*
 !.env.example
