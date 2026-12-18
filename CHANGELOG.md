@@ -1,5 +1,24 @@
 # Registro de alterações
 
+## 1.1.0 — 2026-12-18 — Consulta IBGE e novo campo no pedido
+
+- Adicionados Baixar códigos IBGE ao lado de Planilha padrão e Consultar IBGE na área principal. Pop-up com filtros por estado, cidade sem acentos/caixa e fragmento do código, paginação, foco controlado, Escape e estado sem resultados.
+- Criados electron/ibge.cjs, electron/ibge-spreadsheet.cjs e src/ibge-dialog.js. Dados fornecidos em assets/CodIBGE.json lidos somente no Main, com consulta paginada por IPC e exportação por diálogo nativo. Ações não dependem de SAP.
+- Catálogo preserva os 5.578 registros, listas aninhadas, duplicados e exterior. Os seis códigos nulos são mantidos vazios na exportação e exibidos como Não informado na consulta, sem alterar o JSON fornecido.
+- Excel de consulta com Estado, Nome da cidade e Codigo do IBGE; Lopes Sans, vermelho institucional, filtro e cabeçalho congelado. Fonte, logo e paleta do aplicativo preservados segundo o manual.
+- Código IBGE adicionado em AC entre Cidade e Endereço Postal. Modelo passa de 31 para 32 colunas e tabela de 40 para 41. U_TX_OrigemIbge é enviado no cabeçalho de Orders como string ou null explícito quando vazio.
+- Histórico de 31 colunas adaptado em memória, preservando endereços, pedidos criados e envios incertos; importação exige novo modelo para impedir deslocamento de campos.
+- Atualizados schema/domínio/leitura/modelo/relatório, Main/Preload, HTML/estilos/interface, scripts de build/preparação, versões npm e testes. Catálogo JSON e Excel acompanham a distribuição. Nenhuma dependência adicionada; endpoints e credenciais mantidos.
+- Testes ampliados para catálogo completo, códigos ausentes, pesquisa combinada, paginação, exportação, coluna AC, string/null no payload, migração de histórico e regressão da interface.
+
+
+
+- Validação inicial: 23 testes aprovados; fluxo Electron com SAP simulado aprovado, cobrindo os botões, filtros, paginação, foco/Escape, catálogo completo e payload IBGE string/null. Nenhum pedido real criado.
+
+- Compatibilidade de build: adicionado scripts/security/windows-builder.cjs e integrado o leitor oficial UninstallerReader para gerar o desinstalador NSIS sem executar o helper bloqueado por spawn EPERM. Adaptador limitado à saída e restaurado no finally; teste cobre o escopo e a restauração em falha. Nenhuma dependência adicionada.
+
+- Validação final: 24 testes aprovados, incluindo o adaptador NSIS. Electron em desenvolvimento e no executável final aprovado com SAP simulado; npm run build:all gerou ZIP, portátil e Setup inspecionados. Modelo com AC Código IBGE, catálogo com 5.578 registros e seis códigos vazios confirmados no pacote. JSON embarcado idêntico à origem; hashes do ASAR/configuração conferidos e staging limpo. Nenhum pedido real criado.
+
 ## 1.0.2 Configuração criptografada no build
 
 A configuração passou a ser cifrada integralmente antes de cada distribuição, com AES-256-GCM autenticado, chave aleatória por build, IV aleatório de 12 bytes e tag de 16 bytes. O .env original permanece exclusivo do desenvolvimento.

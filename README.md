@@ -1,6 +1,6 @@
 # Lopes — Criação de pedidos SAP
 
-Aplicativo Electron para Windows 10/11 x64. Cada linha do Excel cria um pedido de venda com uma linha de item em Orders. Sem agrupamento por PV.
+Aplicativo Electron para Windows 10/11 x64, versão 1.1.0. Cada linha do Excel cria um pedido de venda com uma linha de item em Orders. Sem agrupamento por PV.
 
 ## Executar e distribuir
 
@@ -40,6 +40,8 @@ O Main descriptografa em memória, chama dotenv.parse() e entrega a configuraç�
 7. Valida o ZIP e o payload 7z embarcado em portátil/NSIS, sem executar os instaladores, conferindo hashes e exclusões. Rejeita .env não cifrado, chaves, source maps e scripts exclusivos de build.
 8. Só conclui após validar os artefatos. Gera SECURITY-VALIDATION.json sem segredos e remove o staging em finally. Em falha, remove a saída nova não validada. O .env original é conferido por hash antes/depois.
 
+No Windows, o NSIS usa o UninstallerReader oficial do SDK para gerar o desinstalador quando o ambiente restringe a execução do helper. O adaptador é limitado à pasta de saída do build, valida o executável gerado e é restaurado ao terminar, inclusive em falhas. O desinstalador continua incluído e os artefatos finais passam pelas mesmas inspeções.
+
 O comando direto electron-builder é bloqueado pelo hook de segurança; use os scripts npm. O build usa somente APIs nativas para criptografia e as ferramentas de empacotamento já instaladas no projeto para inspeção.
 
 ### Estrutura criada
@@ -77,18 +79,36 @@ Referências: [node:crypto](https://nodejs.org/docs/latest-v24.x/api/crypto.html
 ## Operação
 
 1. Teste a conexão no cabeçalho (Login e Logout).
-2. Baixe a planilha padrão, mantenha seus 31 cabeçalhos e preencha a primeira aba a partir da linha 2.
+2. Baixe a planilha padrão, mantenha seus 32 cabeçalhos e preencha a primeira aba a partir da linha 2.
 3. Anexe e revise os dados. A leitura completa habilita Enviar ao SAP; corrija eventuais linhas inválidas antes de enviar.
 4. Confirme quantidade e base de destino. Acompanhe os estados e os retornos por linha.
 5. Exporte o resultado antes de substituir o lote.
 
-A tabela tem 40 colunas: status, 31 campos da planilha e oito campos derivados/fixos: UnitPrice, MainUsage, DistributeExpense, TaxId0, TaxId1, TaxId3, TaxId4 e Comments. O status fica fixo à esquerda; o cabeçalho fica fixo ao rolar verticalmente. Existem rolagens horizontal e vertical, filtros, pesquisa e paginação de 100 registros.
+A tabela tem 41 colunas: status, 32 campos da planilha e oito campos derivados/fixos: UnitPrice, MainUsage, DistributeExpense, TaxId0, TaxId1, TaxId3, TaxId4 e Comments. O status fica fixo à esquerda; o cabeçalho fica fixo ao rolar verticalmente. Existem rolagens horizontal e vertical, filtros, pesquisa e paginação de 100 registros.
 
-Aceita XLSX até 20 MB e 50.000 linhas. Fórmulas não são aceitas. Datas aceitam células de data, DD/MM/AAAA e AAAA-MM-DD. Números aceitam células numéricas ou formato brasileiro como 1.234,56. Códigos devem ser texto para preservar zeros iniciais. CEP opcional exige 8 dígitos sem caracteres especiais; o JSON envia number conforme solicitado, portanto não preserva zero inicial no número. Campos numéricos opcionais vazios são omitidos. Campos de texto opcionais vazios enviam string vazia, exceto Imóvel Externo, que assume N.
+Aceita XLSX até 20 MB e 50.000 linhas. Fórmulas não são aceitas. Datas aceitam células de data, DD/MM/AAAA e AAAA-MM-DD. Números aceitam células numéricas ou formato brasileiro como 1.234,56. Códigos devem ser texto para preservar zeros iniciais. CEP opcional exige 8 dígitos sem caracteres especiais; o JSON envia number conforme solicitado, portanto não preserva zero inicial no número. Campos numéricos opcionais vazios são omitidos. Campos de texto opcionais vazios enviam string vazia, exceto Imóvel Externo, que assume N, e Código IBGE, que envia null.
+
+## Consulta e planilha de códigos IBGE
+
+O botão **Baixar códigos IBGE**, ao lado de **Planilha padrão** no cabeçalho, exporta todos os registros de assets/CodIBGE.json para Lopes_Codigos_IBGE.xlsx. O arquivo tem exatamente três colunas: **Estado**, **Nome da cidade** e **Codigo do IBGE**. Estado vem de State (também aceito States); os demais campos vêm de Name e IbgeCode. A exportação usa Lopes Sans, cabeçalho vermelho Lopes (#eb194b), texto branco, filtros e primeira linha congelada. Códigos preenchidos são mantidos como texto.
+
+O catálogo fornecido possui **5.578 registros**, preservados na ordem do arquivo, incluindo repetições e registros de exterior. Seis registros possuem IbgeCode nulo: permanecem com célula vazia no Excel e aparecem como Não informado na consulta. Nenhum código é inventado ou preenchido automaticamente.
+
+Na área principal, clique em **Consultar IBGE** para abrir o pop-up. Filtre por Estado, Nome da cidade ou Código do IBGE; os filtros podem ser combinados. A pesquisa de cidade ignora acentos e maiúsculas/minúsculas; o código aceita fragmentos. A lista exibe 50 registros por página, com Anterior, Próxima, Limpar filtros e aviso quando não houver resultados. Feche pelo botão de fechar, pela tecla Escape ou clicando fora da janela. O foco retorna ao botão de consulta.
+
+A consulta e a exportação usam a lista local fornecida e funcionam sem conexão com o SAP. A consulta permanece independente do lote e não altera dados da planilha anexada. O Main lê o catálogo; os canais específicos do Preload expõem apenas consulta paginada e exportação por diálogo nativo. Para atualizar a lista, substitua assets/CodIBGE.json, reinicie o aplicativo em desenvolvimento e gere uma nova distribuição para produção. O JSON e uma cópia Excel do catálogo acompanham o pacote.
+
+## Código IBGE no pedido
+
+O modelo agora possui **32 colunas**. A nova **Código IBGE** ocupa **AC**, após Cidade (AB); Endereço Postal passa para AD, Província / região para AE e Imóvel Externo para AF. Baixe a planilha padrão atualizada antes de importar: planilhas antigas de 31 colunas são recusadas para evitar deslocamento dos campos.
+
+Código IBGE é opcional e possui formato Texto no Excel. Seu valor é enviado no cabeçalho do POST Orders em **U_TX_OrigemIbge**. Quando preenchido, o valor é normalizado para string, por exemplo: "3550308". Código preenchido em célula numérica também é convertido em string; use Texto para preservar zeros à esquerda. Quando vazio, com espaços ou ausente, a propriedade é enviada explicitamente como **null**, sem o texto "null". Não é necessário escolher um código na consulta para enviar um pedido sem esse dado.
+
+O campo aparece também na tabela e na exportação de resultados. Ao recuperar um histórico antigo de 31 colunas, o aplicativo insere Código IBGE vazio e assume null, preservando Endereço Postal, Província / região, Imóvel Externo, números de pedidos criados e resultados incertos. A adaptação de histórico não reenvia documentos automaticamente.
 
 ## Mapeamento e regras
 
-A fonte do mapeamento das 31 colunas, obrigatoriedade e tipos está em electron/schema.cjs; as notas do modelo Excel identificam cada campo. DocumentsOwner, Usage e MainUsage são strings conforme solicitado. Caso o metadata da instalação SAP exija outro tipo, ajuste o schema e o mapeamento após homologação.
+A fonte do mapeamento das 32 colunas, obrigatoriedade e tipos está em electron/schema.cjs; as notas do modelo Excel identificam cada campo. DocumentsOwner, Usage e MainUsage são strings conforme solicitado. Caso o metadata da instalação SAP exija outro tipo, ajuste o schema e o mapeamento após homologação.
 
 Valor do Pedido alimenta DocTotal e UnitPrice com o mesmo número, independentemente de Quantidade. SAP calcula totais e impostos; quantidades diferentes de 1 podem resultar em divergência entre preço unitário e total informado. Essa regra foi preservada como solicitada. Utilização alimenta Usage e MainUsage.
 
@@ -100,11 +120,11 @@ Funções reutilizáveis no mesmo arquivo electron/service-layer.cjs: login, pin
 
 Pedido criado exige DocEntry na resposta SAP. Falhas exibem código e mensagem. Resultado incerto após POST (timeout, queda, erro de servidor) exige conferência no SAP; não há repetição automática. Sucessos, erros definitivos e resultados incertos não são reenviados no mesmo lote. A reimportação inicia novo lote: confira os pedidos existentes antes de reimportar.
 
-Último lote salvo em %APPDATA%/lopes-pedidos-sap/last-batch.json. Ao reabrir, envios interrompidos ficam como Conferir no SAP e consultas interrompidas voltam para Sem envio. O relatório começa pela coluna Pedido, com o DocNum retornado pelo SAP. Linhas sem pedido criado ficam com essa célula vazia. Em seguida, inclui os 40 campos, retorno, DocEntry e resposta SAP. Não substitui um histórico contábil; exporte para arquivamento.
+Último lote salvo em %APPDATA%/lopes-pedidos-sap/last-batch.json. Ao reabrir, envios interrompidos ficam como Conferir no SAP e consultas interrompidas voltam para Sem envio. O relatório começa pela coluna Pedido, com o DocNum retornado pelo SAP. Linhas sem pedido criado ficam com essa célula vazia. Em seguida, inclui os 41 campos, retorno, DocEntry e resposta SAP. Não substitui um histórico contábil; exporte para arquivamento.
 
 ## Estrutura e marca
 
-schema.cjs define colunas; domain.cjs valida e monta o payload; spreadsheet.cjs lê e exporta Excel; service-layer.cjs cuida de HTTPS e sessão; processor.cjs executa a fila; main.cjs controla IPC e persistência. Interface em src, isolada de Node.js e da rede, com preload restrito.
+schema.cjs define colunas; domain.cjs valida e monta o payload; spreadsheet.cjs lê e exporta Excel; service-layer.cjs cuida de HTTPS e sessão; processor.cjs executa a fila; main.cjs controla IPC e persistência. Interface em src, isolada de Node.js e da rede, com preload restrito. ibge.cjs trata leitura/pesquisa do catálogo; ibge-spreadsheet.cjs exporta a lista; src/ibge-dialog.js cuida do pop-up e seus filtros.
 
 Manual Lopes de junho de 2020: Lopes Sans local, vermelho #eb194b, branco e preto; verde #46dcaa para conclusão. Logo original preservada, sem distorção ou recoloração e com área de proteção. Born Ready é reservada a destaques; o aplicativo usa Lopes Sans para leitura operacional. Sem fotografias do manual.
 
