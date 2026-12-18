@@ -14,12 +14,14 @@ const {
   SapError,
 } = require("../electron/service-layer.cjs");
 const { processBatch } = require("../electron/processor.cjs");
-test("31 colunas, 40 na tela, tipos, campos duplicados e padrões", () => {
+test("32 colunas, 41 na tela, tipos, campos duplicados e padrões", () => {
   const r = parseRow(cells(), 2);
   assert.equal(r.status, "pending", r.message);
   const p = payload(r.data, "19.246.027/0001-97");
-  assert.equal(HEADERS.length, 31);
-  assert.equal(TABLE_HEADERS.length, 40);
+  assert.equal(HEADERS.length, 32);
+  assert.equal(TABLE_HEADERS.length, 41);
+  assert.equal(HEADERS[28], "Código IBGE");
+  assert.equal(p.U_TX_OrigemIbge, "3550308");
   assert.equal(HEADERS[0], "Código Do Cliente");
   assert.equal(p.DocTotal, p.DocumentLines[0].UnitPrice);
   assert.equal(p.DocumentLines[0].Usage, p.TaxExtension.MainUsage);

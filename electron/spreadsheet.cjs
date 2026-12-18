@@ -14,13 +14,13 @@ async function readSpreadsheet(file) {
   if (!ws) throw new Error("A planilha não possui abas.");
   if (ws.rowCount > 50001) throw new Error("Limite de 50.000 linhas.");
   if (
-    ws.getRow(1).actualCellCount !== 31 ||
+    ws.getRow(1).actualCellCount !== HEADERS.length ||
     !HEADERS.every(
       (h, i) => String(ws.getCell(1, i + 1).value ?? "").trim() === h,
     )
   )
     throw new Error(
-      "Cabeçalho inválido. Use as 31 colunas da planilha padrão.",
+      "Cabeçalho inválido. Baixe o novo modelo com 32 colunas e Código IBGE na coluna AC.",
     );
   const rows = [];
   ws.eachRow((r, n) => {
@@ -28,10 +28,10 @@ async function readSpreadsheet(file) {
     const cells = HEADERS.map((_, i) => r.getCell(i + 1).value);
     if (cells.every((v) => v == null || v === "")) return;
     const row = parseRow(cells, n);
-    if (r.actualCellCount > 31)
+    if (r.actualCellCount > HEADERS.length)
       Object.assign(row, {
         status: "invalid",
-        message: "Há dados além das 31 colunas.",
+        message: "Há dados além das 32 colunas.",
       });
     rows.push(row);
   });
@@ -51,7 +51,7 @@ async function writeTemplate(file) {
   }));
   ws.getRow(1).height = 32;
   ws.getRow(1).eachCell((c, i) => {
-    c.font = { bold: true, color: { argb: "FFFFFFFF" } };
+    c.font = { name: "Lopes Sans", bold: true, color: { argb: "FFFFFFFF" } };
     c.fill = {
       type: "pattern",
       pattern: "solid",
@@ -74,10 +74,11 @@ async function writeTemplate(file) {
   ws.getCell("Q1").note =
     "Obrigatório. O mesmo valor será enviado em DocTotal e UnitPrice.";
   ws.getCell("S1").note = "Obrigatório. Alimenta Usage e MainUsage.";
-  ws.getCell("AE1").note = "Opcional. Em branco assume N.";
+  ws.getCell("AF1").note = "Opcional. Em branco assume N.";
+  ws.getCell("AC1").note = "Opcional. Texto enviado em U_TX_OrigemIbge. Em branco envia null. Consulte os códigos IBGE no aplicativo.";
   ws.getCell("AA1").note =
     "Opcional. Oito dígitos, sem pontos ou háfen. Preserve zero inicial como texto; o payload envia number.";
-  ws.autoFilter = "A1:AE1";
+  ws.autoFilter = "A1:AF1";
   await wb.xlsx.writeFile(file);
 }
 async function writeReport(file, rows) {

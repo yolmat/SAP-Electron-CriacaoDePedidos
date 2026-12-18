@@ -35,6 +35,7 @@ module.exports = [
   ["Bairro", "U_UPP_Bairro", "string"],
   ["Cep", "U_UPP_Cep", "cep"],
   ["Cidade", "U_UPP_Cidade", "string"],
+  ["Código IBGE", "U_TX_OrigemIbge", "string", false, null],
   ["Endereço Postal", "U_UPP_EndPostal", "string"],
   ["Província / região", "U_UPP_EstadoProvinciaRegiao", "string"],
   ["Imóvel Externo", "U_UPP_ImovelExterior", "string"],

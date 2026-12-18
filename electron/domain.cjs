@@ -98,12 +98,14 @@ function parseRow(cells, id) {
   };
   try {
     const data = {};
-    FIELDS.forEach(([label, key, type, required], i) => {
+    FIELDS.forEach(([label, key, type, required, defaultValue], i) => {
       const value = text(cells[i]);
       if (value === "") {
         if (required) throw new Error(label + ": obrigatório.");
         if (type === "string")
-          data[key] = key === "U_UPP_ImovelExterior" ? "N" : "";
+          data[key] = defaultValue !== undefined
+            ? defaultValue
+            : key === "U_UPP_ImovelExterior" ? "N" : "";
         return;
       }
       if (type === "cep") {
@@ -144,6 +146,7 @@ function payload(data, taxId) {
     data;
   return {
     ...header,
+    U_TX_OrigemIbge: text(data.U_TX_OrigemIbge) || null,
     DocumentLines: [
       {
         ItemCode,
@@ -184,12 +187,16 @@ function recoverRows(rows) {
         !r ||
         !Number.isSafeInteger(r.id) ||
         !Array.isArray(r.display) ||
-        r.display.length !== 31 ||
+        ![31, HEADERS.length].includes(r.display.length) ||
         !Object.hasOwn(LABELS, r.status),
     )
   )
     throw new Error("Lote salvo inválido.");
   for (const row of rows) {
+    if (row.display.length === 31) {
+      row.display.splice(28, 0, "");
+      if (row.data) row.data.U_TX_OrigemIbge = null;
+    }
     if (row.status === "sending")
       Object.assign(row, {
         status: "uncertain",

@@ -11,7 +11,7 @@ const {
   writeTemplate,
   writeReport,
 } = require("../electron/spreadsheet.cjs");
-test("modelo 31 colunas, leitura, validação e exportação", async () => {
+test("modelo 32 colunas, leitura, validação e exportação", async () => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "lopes-orders-"));
   const file = path.join(dir, "modelo.xlsx");
   try {
@@ -19,7 +19,14 @@ test("modelo 31 colunas, leitura, validação e exportação", async () => {
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.readFile(file);
     const ws = wb.worksheets[0];
-    assert.equal(ws.getRow(1).actualCellCount, 31);
+    assert.equal(ws.getRow(1).actualCellCount, 32);
+    assert.equal(ws.getCell("AB1").value, "Cidade");
+    assert.equal(ws.getCell("AC1").value, "Código IBGE");
+    assert.equal(ws.getCell("AD1").value, "Endereço Postal");
+    assert.equal(ws.getCell("AF1").value, "Imóvel Externo");
+    assert.equal(ws.getColumn(29).numFmt, "@");
+    assert.match(ws.getCell("AC1").note, /null/);
+    assert.equal(ws.autoFilter, "A1:AF1");
     assert.equal(ws.getCell("A1").value, HEADERS[0]);
     await assert.rejects(readSpreadsheet(file), /vazia/);
     ws.addRow(cells());
@@ -28,6 +35,7 @@ test("modelo 31 colunas, leitura, validação e exportação", async () => {
     assert.equal(rows[0].status, "pending");
     assert.equal(rows[0].data.DocTotal, 1250.5);
     assert.equal(rows[0].display[26], "01234567");
+    assert.equal(rows[0].data.U_TX_OrigemIbge, "3550308");
     const created = {
       ...rows[0],
       status: "success",
@@ -52,8 +60,9 @@ test("modelo 31 colunas, leitura, validação e exportação", async () => {
     assert.equal(result.getCell("B3").value, "Sem envio");
     assert.equal(result.getCell("A4").value ?? "", "");
     assert.equal(result.getCell("B4").value, "Não criado");
-    assert.equal(result.getCell("AQ2").value, 1001);
-    assert.equal(report.worksheets[0].getRow(1).actualCellCount, 44);
+    assert.equal(result.getCell("AR2").value, 1001);
+    assert.equal(result.getCell("AE2").value, "3550308");
+    assert.equal(report.worksheets[0].getRow(1).actualCellCount, 45);
     ws.getCell("A1").value = "Errado";
     await wb.xlsx.writeFile(file);
     await assert.rejects(readSpreadsheet(file), /Cabeçalho/);
