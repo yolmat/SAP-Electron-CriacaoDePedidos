@@ -43,6 +43,9 @@
           d="M20 7v5h-5M4 17v-5h5M5 8a8 8 0 0 1 13-3l2 3M4 16l2 3a8 8 0 0 0 13-3"
         />
       </symbol>
+      <symbol id="i-close" viewBox="0 0 24 24">
+        <path d="m6 6 12 12M18 6 6 18" />
+      </symbol>
     </svg>
     <header class="app-header">
       <div class="identity">
@@ -71,6 +74,9 @@
         ><button id="template" class="button secondary">
           <svg><use href="#i-download" /></svg>Planilha padrão
         </button>
+        <button id="ibge-download" class="button secondary">
+          <svg><use href="#i-download" /></svg>Baixar códigos IBGE
+        </button>
       </div>
     </header>
     <main>
@@ -92,6 +98,9 @@
             </div>
           </div>
           <div class="batch-actions">
+            <button id="ibge-open" class="button secondary" aria-haspopup="dialog" aria-controls="ibge-dialog">
+              <svg><use href="#i-search" /></svg>Consultar IBGE
+            </button>
             <button id="import" class="button secondary">
               <svg><use href="#i-upload" /></svg>Anexar planilha</button
             ><button id="process" class="button primary" disabled>
@@ -203,6 +212,49 @@
         </div>
       </section>
     </main>
+    <dialog id="ibge-dialog" class="ibge-dialog" aria-labelledby="ibge-title" aria-describedby="ibge-description">
+      <div class="ibge-heading">
+        <div>
+          <div class="eyebrow"><span></span>CONSULTA DE MUNICÍPIOS</div>
+          <h2 id="ibge-title">Encontre o código IBGE</h2>
+          <p id="ibge-description">Pesquise por estado, nome da cidade ou código. Os filtros podem ser usados juntos.</p>
+        </div>
+        <button id="ibge-close" class="ibge-close" type="button" aria-label="Fechar consulta IBGE">
+          <svg><use href="#i-close" /></svg>
+        </button>
+      </div>
+      <form id="ibge-filters" class="ibge-filters" role="search" aria-label="Pesquisar códigos IBGE">
+        <label>Estado
+          <select id="ibge-state"><option value="">Todos os estados</option></select>
+        </label>
+        <label>Nome da cidade
+          <input id="ibge-name" type="search" maxlength="200" placeholder="Ex.: São Paulo" autofocus autocomplete="off" />
+        </label>
+        <label>Código do IBGE
+          <input id="ibge-code" type="search" maxlength="200" placeholder="Ex.: 3550308" autocomplete="off" />
+        </label>
+      </form>
+      <div class="ibge-result-heading">
+        <span id="ibge-status" role="status" aria-live="polite">Carregando códigos…</span>
+        <button id="ibge-clear" type="button" class="text-button">Limpar filtros</button>
+      </div>
+      <p id="ibge-error" class="notice" role="alert" hidden></p>
+      <div id="ibge-results" class="ibge-results-scroll" aria-busy="false">
+        <table aria-label="Resultado da consulta IBGE">
+          <colgroup><col class="ibge-state-col" /><col class="ibge-name-col" /><col class="ibge-code-col" /></colgroup>
+          <thead><tr><th scope="col">Estado</th><th scope="col">Nome da cidade</th><th scope="col">Código do IBGE</th></tr></thead>
+          <tbody id="ibge-body"></tbody>
+        </table>
+        <p id="ibge-empty" class="ibge-empty" hidden>Nenhum município encontrado. Revise os filtros.</p>
+      </div>
+      <div class="ibge-pagination">
+        <span id="ibge-page-label"></span>
+        <div>
+          <button id="ibge-previous" type="button" class="button secondary small" disabled>Anterior</button>
+          <button id="ibge-next" type="button" class="button secondary small" disabled>Próxima</button>
+        </div>
+      </div>
+    </dialog>
     <script type="module" src="./app.js"></script>
   </body>
 </html>

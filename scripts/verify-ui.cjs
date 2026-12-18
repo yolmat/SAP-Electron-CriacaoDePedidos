@@ -16,6 +16,7 @@ const { cells } = require("../tests/fixtures.cjs");
     const values = cells(n);
     values[0] =
       n === 4 ? "CMISSING" : n === 5 ? "CINVALID" : n % 2 ? "CCPF" : "CCNPJ";
+    values[28] = n % 2 ? "3550308" : "";
     ws.addRow(values);
   }
   await wb.xlsx.writeFile(file);
@@ -38,7 +39,7 @@ const { cells } = require("../tests/fixtures.cjs");
   const packaged = process.argv.includes("--packaged");
   const output =
     process.argv.find((arg) => arg.startsWith("--output="))?.slice(9) ||
-    "dist/secure/zip";
+    "dist/secure/all";
   const app = await electron.launch({
     executablePath: packaged
       ? path.resolve(output, "win-unpacked/Lopes Pedidos SAP.exe")
@@ -146,14 +147,50 @@ const { cells } = require("../tests/fixtures.cjs");
           filePaths: [global.importFile],
         });
         dialog.showMessageBox = async () => ({ response: 1 });
-        dialog.showSaveDialog = async () => ({
+        dialog.showSaveDialog = async (_, options) => ({
           canceled: false,
-          filePath: files.report,
+          filePath: options.defaultPath.includes("Codigos_IBGE") ? files.ibge : options.defaultPath.includes("Resultado") ? files.report : files.template,
         });
       },
-      { file, report: path.join(artifacts, "ui-report.xlsx") },
+      { file, report: path.join(artifacts, "ui-report.xlsx"), ibge: path.join(artifacts, "ui-ibge.xlsx"), template: path.join(artifacts, "ui-template.xlsx") },
     );
     assert(await page.locator("#process").isDisabled());
+    await page.locator("#ibge-open").click();
+    await page.waitForFunction(() => document.querySelector("#ibge-results").getAttribute("aria-busy") === "false" && document.querySelectorAll("#ibge-body tr").length === 50);
+    assert.equal(await page.locator("#ibge-dialog").evaluate(el => el.open), true);
+    assert.equal(await page.locator("#ibge-name").evaluate(el => el === document.activeElement), true);
+    assert.equal(await page.locator("#ibge-status").textContent(), "5.578 de 5.578 registros");
+    await page.locator("#ibge-next").click();
+    await page.waitForFunction(() => document.querySelector("#ibge-page-label").textContent === "51–100");
+    assert(await page.locator("#ibge-previous").isEnabled());
+    await page.locator("#ibge-state").selectOption("SP");
+    await page.locator("#ibge-name").fill("sao paulo");
+    await page.locator("#ibge-code").fill("3550308");
+    await page.waitForFunction(() => document.querySelectorAll("#ibge-body tr").length === 1 && document.querySelector("#ibge-body").textContent.includes("3550308"));
+    assert.match(await page.locator("#ibge-body").textContent(), /São Paulo/);
+    await page.screenshot({path:path.join(artifacts,"ibge-consulta.png"),fullPage:true});
+    await page.locator("#ibge-name").fill("cidade inexistente xyz");
+    await page.locator("#ibge-empty").waitFor({state:"visible"});
+    assert(await page.locator("#ibge-next").isDisabled());
+    await page.locator("#ibge-clear").click();
+    await page.waitForFunction(() => document.querySelectorAll("#ibge-body tr").length === 50);
+    await page.keyboard.press("Escape");
+    assert.equal(await page.locator("#ibge-dialog").evaluate(el => el.open), false);
+    assert.equal(await page.locator("#ibge-open").evaluate(el => el === document.activeElement), true);
+    assert.equal((await app.evaluate(() => global.calls)).length, 0);
+    await page.locator("#ibge-download").click();
+    await page.waitForFunction(() => !document.querySelector("#ibge-download").disabled);
+    const catalog = new ExcelJS.Workbook();
+    await catalog.xlsx.readFile(path.join(artifacts,"ui-ibge.xlsx"));
+    assert.equal(catalog.worksheets[0].rowCount, 5579);
+    assert.deepEqual(catalog.worksheets[0].getRow(1).values.slice(1), ["Estado","Nome da cidade","Codigo do IBGE"]);
+    assert.equal(typeof catalog.worksheets[0].getCell("C2").value, "string");
+    await page.locator("#template").click();
+    await page.waitForFunction(() => !document.querySelector("#template").disabled);
+    const model = new ExcelJS.Workbook();
+    await model.xlsx.readFile(path.join(artifacts,"ui-template.xlsx"));
+    assert.equal(model.worksheets[0].getRow(1).actualCellCount, 32);
+    assert.equal(model.worksheets[0].getCell("AC1").value, "Código IBGE");
     await page.locator("#connection").click();
     await page.getByText("SAP conectado", { exact: true }).waitFor();
     await page.screenshot({
@@ -164,10 +201,10 @@ const { cells } = require("../tests/fixtures.cjs");
     await page.waitForFunction(
       () => document.querySelectorAll("#table-body tr").length === 12,
     );
-    assert.equal(await page.locator("th").count(), 40);
+    assert.equal(await page.locator("#table-head th").count(), 41);
     assert.equal(
       await page.locator("#table-body tr:first-child td").count(),
-      40,
+      41,
     );
     assert(await page.locator("#process").isEnabled());
     assert(
@@ -200,6 +237,8 @@ const { cells } = require("../tests/fixtures.cjs");
     );
     assert.equal(calls.at(-1).route, "Logout");
     for (const c of calls.filter((c) => c.route === "Orders")) {
+      assert(Object.hasOwn(c.body, "U_TX_OrigemIbge"));
+      assert.equal(c.body.U_TX_OrigemIbge, Number(c.body.NumAtCard.slice(3)) % 2 ? "3550308" : null);
       assert.equal(c.body.DocTotal, c.body.DocumentLines[0].UnitPrice);
       assert.equal(c.body.DocumentLines[0].DistributeExpense, "tNO");
       assert.match(c.cookie, /B1SESSION=fixture-session/);
@@ -254,10 +293,11 @@ const { cells } = require("../tests/fixtures.cjs");
     assert.match(await page.locator("#table-body").textContent(), /Cep/);
     assert.deepEqual(errors, []);
     console.log(
-      "Electron validado: 31 colunas Excel, 40 na tela, rolagem vertical/horizontal, 9 pedidos criados, 3 falhas, CPF/CNPJ, cookies, filtros, exportação, bloqueio de dados inválidos e logout. SAP simulado.",
+      "Electron validado: catálogo IBGE completo, consulta por três campos, paginação, Escape e foco, 32 colunas Excel, 41 na tela, IBGE string/null no payload, rolagem vertical/horizontal, 9 pedidos criados, 3 falhas, CPF/CNPJ, cookies, filtros, exportação, bloqueio de dados inválidos e logout. SAP simulado.",
     );
   } finally {
-    await app.close();
+    await app.evaluate(({ app }) => app.exit(0)).catch(() => {});
+    await app.close().catch(() => {});
   }
 })().catch((e) => {
   console.error(e);

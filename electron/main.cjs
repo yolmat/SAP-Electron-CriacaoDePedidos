@@ -11,6 +11,8 @@ const {
   writeReport,
 } = require("./spreadsheet.cjs");
 const { processBatch } = require("./processor.cjs");
+const { searchIbge } = require("./ibge.cjs");
+const { writeIbgeCatalog } = require("./ibge-spreadsheet.cjs");
 let win;
 let rows = [],
   fileName = "",
@@ -60,6 +62,31 @@ async function exclusive(task) {
   }
 }
 function handlers() {
+  const trustedIbge = event => {
+    if (!win || event.sender !== win.webContents ||
+        event.senderFrame !== win.webContents.mainFrame)
+      throw new Error("Origem da consulta IBGE inválida.");
+  };
+  ipcMain.handle("ibge:search", (event, filters) => {
+    try {
+      trustedIbge(event);
+      return searchIbge(filters);
+    } catch (error) {
+      return { error: safeMessage(error) };
+    }
+  });
+  ipcMain.handle("ibge:export", event => {
+    try { trustedIbge(event); }
+    catch (error) { return { error: safeMessage(error) }; }
+    return exclusive(async () => {
+      const result = await dialog.showSaveDialog(win, {
+        defaultPath: "Lopes_Codigos_IBGE.xlsx",
+        filters: [{ name: "Excel", extensions: ["xlsx"] }],
+      });
+      if (!result.canceled) await writeIbgeCatalog(result.filePath);
+      return { canceled: result.canceled };
+    });
+  });
   ipcMain.handle("state", () => state());
   ipcMain.handle("ping", () =>
     exclusive(async () => {

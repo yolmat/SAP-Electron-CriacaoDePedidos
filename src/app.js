@@ -6,6 +6,7 @@ import {
   pending,
   issues,
 } from "./components.js";
+import { initIbgeDialog } from "./ibge-dialog.js";
 const api = window.lopes;
 const $ = (id) => document.getElementById(id);
 let current = {
@@ -45,7 +46,7 @@ function render() {
     busy ||
     !rows.some((r) => r.status === "pending") ||
     rows.some((r) => r.status === "invalid");
-  ["import", "empty-import", "template", "connection"].forEach((id) => {
+  ["import", "empty-import", "template", "connection", "ibge-download"].forEach((id) => {
     $(id).disabled = busy;
   });
   $("report").disabled = busy || !rows.length;
@@ -117,6 +118,7 @@ async function action(method) {
 for (const [id, method] of Object.entries({
   connection: "ping",
   template: "downloadTemplate",
+  "ibge-download": "downloadIbge",
   import: "importSheet",
   "empty-import": "importSheet",
   process: "process",
@@ -148,6 +150,7 @@ $("next").addEventListener("click", () => {
   render();
 });
 if (api) {
+  initIbgeDialog(api);
   api.onUpdate((state) => {
     current = state;
     render();

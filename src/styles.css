@@ -787,3 +787,80 @@ td {
 .status.success ~ .status-detail .order-number {
   font-size: 1.5em;
 }
+
+.header-actions { gap: 12px; }
+.ibge-dialog {
+  width: min(900px, calc(100vw - 48px));
+  max-height: calc(100vh - 48px);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--ink);
+  background: white;
+  box-shadow: 0 16px 70px #00000026;
+  overflow: hidden;
+}
+.ibge-dialog[open] { display: flex; flex-direction: column; }
+.ibge-dialog::backdrop { background: #00000066; }
+.ibge-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 26px 28px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.ibge-heading .eyebrow { color: var(--red); margin-bottom: 10px; }
+.ibge-heading h2 { font-size: 23px; letter-spacing: -.5px; }
+.ibge-heading p { margin: 9px 0 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+.ibge-close {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  color: var(--muted);
+  background: white;
+}
+.ibge-close:hover { background: var(--canvas); color: var(--ink); }
+.ibge-filters { display: grid; grid-template-columns: 160px 1fr 190px; gap: 14px; padding: 20px 28px 15px; }
+.ibge-filters label { display: grid; gap: 7px; font-size: 11px; font-weight: 500; }
+.ibge-filters input,
+.ibge-filters select {
+  width: 100%;
+  height: 40px;
+  padding: 0 10px;
+  border: 1px solid #dcdce0;
+  border-radius: 5px;
+  background: white;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+}
+.ibge-filters select:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+.ibge-filters input::placeholder { color: #919197; font-weight: 400; }
+.ibge-result-heading { display: flex; justify-content: space-between; align-items: center; padding: 0 28px 12px; gap: 12px; }
+#ibge-status, #ibge-page-label { font-size: 11px; color: var(--muted); }
+#ibge-error { margin: 0 28px 15px; }
+.ibge-results-scroll { overflow: auto; max-height: min(44vh, 370px); min-height: 130px; }
+.ibge-dialog table { min-width: 0; width: 100%; table-layout: fixed; font-size: 12px; white-space: normal; }
+.ibge-state-col { width: 18%; }
+.ibge-name-col { width: 52%; }
+.ibge-code-col { width: 30%; }
+.ibge-dialog th { padding: 13px 18px; font-size: 11px; color: #66666b; z-index: 1; }
+.ibge-dialog th:first-child,
+.ibge-dialog td:first-child { width: auto; min-width: 0; left: auto; padding-left: 28px; }
+.ibge-dialog td { padding: 13px 18px; min-width: 0; max-width: none; overflow-wrap: anywhere; }
+.ibge-dialog td:first-child { position: static; z-index: auto; box-shadow: none; }
+.ibge-dialog tbody tr:hover td { background: #fff6f8; }
+.ibge-dialog .ibge-code { font-variant-numeric: tabular-nums; font-weight: 500; }
+.ibge-unavailable { font-size: 11px; font-weight: 400; color: var(--muted); }
+.ibge-empty { margin: 0; padding: 35px 28px; text-align: center; color: var(--muted); font-size: 12px; }
+.ibge-pagination { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 16px 28px; border-top: 1px solid var(--line); }
+.ibge-pagination > div { display: flex; gap: 8px; }
+@media (max-width: 700px) {
+  .ibge-filters { grid-template-columns: 1fr; }
+  .ibge-dialog { max-height: calc(100vh - 24px); width: calc(100vw - 24px); }
+}

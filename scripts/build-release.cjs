@@ -72,6 +72,7 @@ async function buildRelease(target = "zip", envFile = ".env") {
       extraFiles: [
         { from: path.join(stage, "LEIA-ME.md"), to: "LEIA-ME.md" },
         {
+        { from: path.join(stage, "Lopes_Codigos_IBGE.xlsx"), to: "Lopes_Codigos_IBGE.xlsx" },
           from: path.join(stage, "Lopes_Planilha_Pedidos.xlsx"),
           to: "Lopes_Planilha_Pedidos.xlsx",
         },
