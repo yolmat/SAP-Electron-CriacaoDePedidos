@@ -8,6 +8,7 @@ const { generateRuntime } = require("./security/runtime-generator.cjs");
 const verify = require("./security/verify.cjs");
 const { prepareRelease } = require("./prepare-release.cjs");
 const { registerSecrets, redactText } = require("../electron/redact.cjs");
+const { installWindowsBuildCompatibility } = require("./security/windows-builder.cjs");
 async function buildRelease(target = "zip", envFile = ".env") {
   if (!["zip", "portable", "nsis", "all"].includes(target))
     throw new Error("Alvo de build inválido.");
@@ -24,6 +25,7 @@ async function buildRelease(target = "zip", envFile = ".env") {
   const output = path.join(root, "dist", "secure", target);
   let success = false;
   let expected;
+  let restoreWindowsEnvironment = () => {};
   const stdout = process.stdout.write.bind(process.stdout),
     stderr = process.stderr.write.bind(process.stderr);
   process.stdout.write = (chunk, ...args) =>
@@ -70,9 +72,9 @@ async function buildRelease(target = "zip", envFile = ".env") {
         { from: stage, to: "electron", filter: ["secure-runtime.cjs"] },
       ],
       extraFiles: [
+        { from: path.join(stage, "Lopes_Codigos_IBGE.xlsx"), to: "Lopes_Codigos_IBGE.xlsx" },
         { from: path.join(stage, "LEIA-ME.md"), to: "LEIA-ME.md" },
         {
-        { from: path.join(stage, "Lopes_Codigos_IBGE.xlsx"), to: "Lopes_Codigos_IBGE.xlsx" },
           from: path.join(stage, "Lopes_Planilha_Pedidos.xlsx"),
           to: "Lopes_Planilha_Pedidos.xlsx",
         },
@@ -102,6 +104,7 @@ async function buildRelease(target = "zip", envFile = ".env") {
     console.log(
       "Criptografia AES-256-GCM validada. Iniciando empacotamento protegido.",
     );
+    restoreWindowsEnvironment = installWindowsBuildCompatibility(output);
     const paths = await build({
       projectDir: root,
       targets: Platform.WINDOWS.createTarget(targets, Arch.x64),
@@ -157,6 +160,7 @@ async function buildRelease(target = "zip", envFile = ".env") {
     );
     return paths;
   } finally {
+    restoreWindowsEnvironment();
     process.stdout.write = stdout;
     process.stderr.write = stderr;
     key.fill(0);

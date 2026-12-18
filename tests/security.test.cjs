@@ -351,3 +351,41 @@ test("inspeciona payload executavel em caminho com acentos e rejeita .env e hash
     cleanup(dir);
   }
 });
+
+test("NSIS usa leitor oficial só no helper do build e restaura o adaptador após falha", async () => {
+  const { installWindowsBuildCompatibility } = require("../scripts/security/windows-builder.cjs");
+  const dir = temp();
+  let executed = 0, extracted = 0;
+  const original = async () => { executed++; return "original"; };
+  const prototype = { execWine: original };
+  let restore = () => {};
+  const input = { file: path.join(dir, "Setup.exe"), appArgs: [], options: { env: { __COMPAT_LAYER: "RunAsInvoker" } } };
+  try {
+    restore = installWindowsBuildCompatibility(dir, {
+      platform: "win32", prototype,
+      extractUninstaller: async (file, target) => {
+        extracted++;
+        assert.equal(file, input.file);
+        assert(path.resolve(target).startsWith(path.resolve(dir) + path.sep));
+        fs.writeFileSync(target, Buffer.concat([Buffer.from("MZ"), Buffer.alloc(128)]));
+      },
+    });
+    await prototype.execWine(input);
+    assert.equal(extracted, 1);
+    assert.equal(executed, 0);
+    await prototype.execWine({ ...input, appArgs: ["--other"] });
+    await prototype.execWine({ ...input, file: path.join(path.dirname(dir), "outside.exe") });
+    assert.equal(executed, 2);
+    restore();
+    assert.equal(prototype.execWine, original);
+    restore = installWindowsBuildCompatibility(dir, {
+      platform: "win32", prototype,
+      extractUninstaller: async () => { throw new Error("Falha simulada"); },
+    });
+    await assert.rejects(prototype.execWine(input), /Falha simulada/);
+  } finally {
+    restore();
+    assert.equal(prototype.execWine, original);
+    cleanup(dir);
+  }
+});
